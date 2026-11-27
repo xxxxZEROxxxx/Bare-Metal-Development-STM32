@@ -34,7 +34,7 @@ void init_uart(void) {
 }
 
 void init_dma_uart(void) {
-    USART2->CR2 |= DMA_TX_EN;
+    USART2->CR3 |= DMA_TX_EN;
 }
 
 void repeater(void) {

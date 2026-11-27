@@ -19,11 +19,14 @@
 #include "../UART/uart.h"
 
 uint16_t ADC_data[1000] = {};
+
+int STATUS = 0;
 void dma_adc_timer_init(void) {
     // ------- RCC ENABLE
 
     RCC->APB2ENR |= RCC_APB2ENR_ADC1EN;
     RCC->AHB1ENR |= RCC_AHB1ENR_DMA2EN;
+    RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
     RCC->APB1ENR |= RCC_APB1ENR_TIM2EN;
     gpio_init(GPIOA, 1, AN);
 
@@ -77,12 +80,15 @@ void dma_adc_timer_init(void) {
     DMA2_Stream0->CR |= DMA2_EN;
 
     // ------------------------UART CONFIGURE------------------------------
+
     init_dma_uart();
+
     // ------------------------DMA FOR UART CONFIGURE------------------------------
     DMA1_Stream6->CR &= ~DMA1_EN;
     while (DMA1_Stream6->CR & DMA1_EN){}
 
-    DMA1_Stream6->CR &= ~(0b100 << 25); //CHSEL select channel to 4 for UART
+    DMA1_Stream6->CR &= ~(0b111 << 25); // clear these first
+    DMA1_Stream6->CR |= (0b100 << 25); //CHSEL select channel to 4 for UART
     DMA1_Stream6->CR &= ~(0b1111 << 11); //M,PSIZE set the memory, peripheral data size to 8 bit
     DMA1_Stream6->CR |= bit(10);  // let memory pointer increment
     DMA1_Stream6->CR |= bit(6); // DIR configure memory direction
@@ -101,17 +107,34 @@ static void ADC_convert(uint16_t * raw) {
 }
 
 void dma_adc_timer_start(void) {
-    TIM2->CR1 |= 1UL; // start timer to trigger all of them
     init_uart();
-
+    dma_adc_timer_init();
+    TIM2->CR1 |= 1UL; // start timer to trigger all of them
 }
 
 void DMA2_Stream0_IRQHandler(void) {
+
+    gpio_set(GPIOC, 13, 0);
+
+    STATUS ++;
     if (DMA2->LISR & DMA2_SR_TCIF0) {
         DMA2->LIFCR = DMA2_SR_TCIF0; // write one to clear
         ADC_convert(ADC_data);
-        DMA2_Stream0->CR |= DMA2_EN;
+
+
+        DMA1_Stream6->CR &= ~DMA1_EN;
+        while (DMA1_Stream6->CR & DMA1_EN) {
+        }
+
+        DMA1->HIFCR = 0x003D0000UL;  // Clear Stream 6 flags
+        DMA1_Stream6->M0AR = (uint32_t)ADC_data;
+        DMA1_Stream6->NDTR = 2000;   // 1000 uint16_t samples = 2000 bytes
+        DMA1_Stream6->CR |= DMA1_EN;
     }
+
+    gpio_set(GPIOC, 13, 1);
+
+
 }
 void DMA1_Stream6_IRQHandler(void) {
     if (1) {

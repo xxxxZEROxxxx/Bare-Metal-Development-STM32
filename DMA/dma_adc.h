@@ -21,8 +21,8 @@
 #define DDS                     (1UL << 9)// enable DMA when new data is ready in CR2
 #define DMA                     (1UL << 8)// enable DMA in CR2
 
-#define DMA1_EN                 bit(1)
-#define DMA2_EN                 bit(1)
+#define DMA1_EN                 bit(0)
+#define DMA2_EN                 bit(0)
 
 
 

@@ -71,6 +71,10 @@ add_executable(${PROJECT_NAME}
         DMA/dma_adc.h
         RTC/rtc.c
         RTC/rtc.h
+        IWDG/iwdg.c
+        IWDG/iwdg.h
+        LOW_PWR/lowpwr.c
+        LOW_PWR/lowpwr.h
 )
 
 target_compile_options(${PROJECT_NAME} PRIVATE
